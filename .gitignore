@@ -1,0 +1,9 @@
+node_modules/
+dist/
+app/models/*.tar.gz
+.piper/
+.piper-voices/
+.uruntime/
+*.patch
+*.rej
+*.orig

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ellie's Learning Games</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-screen="loading" data-theme="home">
+
+<main class="screen" id="who">
+  <div class="brand" id="brand"></div>
+  <h1 class="hero">Who's playing?</h1>
+  <div class="players" id="players"></div>
+</main>
+
+<main class="screen" id="home">
+  <header class="bar">
+    <span class="logo" id="logo" title="Ellie's Learning Games"></span>
+    <div class="me" id="me"></div>
+    <button class="tb" id="playerSet">Player settings</button>
+    <button class="tb" id="switch">Switch player</button>
+  </header>
+  <div class="games" id="games"></div>
+</main>
+
+<main class="screen" id="levels">
+  <header class="bar">
+    <button class="ib" id="lvBack" aria-label="Back"></button>
+    <h1 id="lvTitle"></h1>
+    <button class="ib" id="lvSet" aria-label="Settings"></button>
+  </header>
+  <p class="lead" id="lvTag"></p>
+  <div class="lvls" id="lvls"></div>
+  <div class="go"><button class="btn big" id="lvPlay">Play</button></div>
+</main>
+
+<main class="screen" id="play">
+  <header class="bar">
+    <button class="ib" id="plBack" aria-label="Back to levels"></button>
+    <h1 id="plTitle"></h1>
+    <span class="chip" id="plLevel"></span>
+    <div class="hud" id="hud"></div>
+    <span class="mic" id="mic" hidden></span>
+    <button class="ib" id="plPause" aria-label="Pause"></button>
+    <button class="ib" id="plSet" aria-label="Settings"></button>
+  </header>
+  <div class="scene" id="scene">
+    <div class="stage" id="stage"></div>
+    <div class="heard" id="heard" aria-live="polite"></div>
+    <div class="ov" id="pauseOv" hidden><div class="box"><p class="big">Paused</p><div class="row"><button class="btn" id="resume">Keep playing</button></div></div></div>
+  </div>
+  <div class="typed" id="typed" hidden><span>You typed</span><output id="buf"></output><button id="clr">Clear</button></div>
+  <div class="pad" id="pad"></div>
+  <p class="tip" id="tip">Press the number keys, or tap the keypad. Space pauses.</p>
+</main>
+
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true"><div class="panel" id="panel"></div></div>
+<div class="sheet modal" id="modal" hidden role="dialog" aria-modal="true"><div class="box" id="modalBox"></div></div>
+
+<script type="module" src="js/main.js"></script>
+</body></html>
