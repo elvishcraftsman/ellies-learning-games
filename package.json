@@ -2,7 +2,7 @@
   "name": "ellies-learning-games",
   "productName": "Ellie's Learning Games",
   "desktopName": "ellies-learning-games.desktop",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Number-learning games for young children, with Ellie the elephant: Number Rescue, Number Rocket and Lantern Maze. Keypad, keyboard or voice.",
   "main": "main.js",
   "license": "MIT",
