@@ -199,3 +199,10 @@ body[data-theme=maze]{--bg:light-dark(#1aa39a,#0c2422);--ink:#fff}
 .upd:not(:disabled):active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
 .updrow{display:flex;gap:10px;margin-top:10px}
 .panel input[type=text]#updUrl{font-size:16px}
+
+/* ---- counting games: Cargo Crane, Bucket Brigade ---- */
+body[data-theme=crane]{--bg:light-dark(#ff9f1c,#2a1a08);--ink:light-dark(#1f2a37,#fff3e0)}
+body[data-theme=buckets]{--bg:light-dark(#7bd389,#0f2a17);--ink:light-dark(#10301a,#eafff0)}
+.game[data-g=crane] .art{background:#8fd3ff}.game[data-g=buckets] .art{background:#bfe9ff}
+.cg,.bk{position:absolute;inset:0}
+.cg canvas,.bk canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}

@@ -12,8 +12,10 @@ import { sfx, audio, setSoundGetter } from './core/sfx.js';
 import rescue from './games/rescue.js';
 import rocket from './games/rocket.js';
 import maze from './games/maze.js';
+import crane from './games/crane.js';
+import buckets from './games/buckets.js';
 
-const GAMES = [rescue, rocket, maze];
+const GAMES = [rescue, rocket, maze, crane, buckets];
 const COMMON = [
   { key: 'prompt', type: 'seg', label: 'How the numbers are given', choices: [['see', 'See it'], ['hear', 'Hear it'], ['both', 'See and hear']], note: '“Hear it” hides the digit and says the number instead, so the child has to know what it looks like.' },
   { key: 'voice', type: 'toggle', label: 'Listen for spoken numbers (microphone always on while playing)' },
@@ -209,7 +211,7 @@ function openSettings(withGame) {
   snapshot = JSON.stringify(inGame ? gs.opts : {});
   const sample = FONTS.map(([f]) => `<span style="font-family:'${f}'">7</span>`).join('');
   $('#panel').innerHTML = `<h2>Settings</h2>
-    ${inGame ? `<h4>${G.title}</h4>${COMMON.map(o => optHTML(o, gs.opts, 'g')).join('')}${G.options.map(o => optHTML(o, gs.opts, 'g')).join('')}` : ''}
+    ${inGame ? `<h4>${G.title}</h4>${COMMON.filter(o => !G.common || G.common.includes(o.key)).map(o => optHTML(o, gs.opts, 'g')).join('')}${G.options.map(o => optHTML(o, gs.opts, 'g')).join('')}` : ''}
     <h4>For ${esc(P.name)}, in every game</h4>${PLAYER_OPTS.map(o => optHTML(o, P.settings, 'p')).join('')}
     <p class="note">The number fonts:</p><div class="fontrow">${sample}</div>
     ${updSettingsHTML()}

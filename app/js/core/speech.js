@@ -7,6 +7,8 @@ const setMuted = b => { muteMic(b); duck(b); };
 export const PHRASES = {
   oh_no: 'Oh no!', that_was: 'That was', hooray: 'Hooray!', numbers_saved: 'numbers saved!',
   planets: 'planets!', level_up: 'Level up!', great: 'Great job!', find: 'Find',
+  too_many: 'Too many!', not_enough: 'Not enough!', how_many: 'How many?', count_together: 'Let\'s count them together.',
+  ships_loaded: 'ships loaded!', buckets_filled: 'buckets filled!',
 };
 let clips = null, enabled = () => true, cur = null, seq = 0;
 export const setSpeakGetter = f => { enabled = f; };

@@ -6,6 +6,11 @@ Number-learning games for young children, hosted by Ellie the elephant, as an El
 - **Number Rocket**: answer the planet's number to blast off; quick answers mean faster flights. Every trip takes a random route past random scenery, and higher levels unlock wilder ones: loop-the-loops and asteroids to weave through (level 2), black holes and a friendly UFO escort (3), nebulas and meteor showers (4), and wormholes (5). From level 3, wrong answers make the engine sputter and an empty boost means a slow limp. 5 levels.
 - **Lantern Maze**: the player's own animal walks dark tunnels by lantern light. It walks corridors on its own and stops at every fork, where each path has a numbered sign; answering a number sends it that way. The lantern lights the first stretch of each path, so a spider, bat, ghost or slime can be spotted before choosing. Walking into one gives a fright and sends the explorer back to the fork. Gems wait in some dead ends, and a treasure chest marks the way out. 5 levels: bigger mazes, a dimmer lantern, and dangers that hide further in.
 
+- **Cargo Crane** (counting): count the crates on the dock and answer with one number. The crane lifts one notch per count, lighting one crate each time. The right number lifts them just high enough to clear the ship's rail; too few and the load bumps the ship's side and comes back down; too many and it goes too high and the crates tumble (back onto the dock on level 1, into the sea after that). Every three loads the ship sounds its horn and sails off, and another comes in. Levels 4 and 5 use a catapult instead: too few lands short, too many flies right past the ship (and startles a seagull). Crates come in rows, piles, dice patterns and, on the top level, stacks of five. 5 levels, up to 20 crates.
+- **Bucket Brigade** (counting): count the buckets and answer with one number. Ellie sprays one bucket per count. Too few leaves some empty (the flowers droop, the pig stays thirsty, the campfire keeps burning); too many keeps spraying past the last bucket and spills on whatever is there: a happy duck, a soggy cat, or the picnic. The right number waters the garden, fills the pig's trough or puts out the campfire. 5 levels, up to 20 buckets.
+
+In the counting games Ellie can count out loud as each crate is lifted or bucket filled ("one, two, three…"), on the first two levels by default (**Ellie counts out loud while it happens** in the game's settings: first two levels, always, or never). The child still answers with just one number. Tapping a crate or bucket puts a number on it, to help keep track while counting, and after two wrong tries Ellie counts them together with the child (both can be turned off).
+
 Children can answer three ways: the on-screen keypad, the keyboard's number keys, or by **saying the number** (offline speech recognition). Numbers can be **shown, spoken, or both** ("Hear it" hides the digit, so the child has to know what "seven" looks like). Numbers can appear in **12 different fonts**, including school handwriting styles, which can be turned off.
 
 ## Running it
@@ -96,7 +101,8 @@ app/js/core/
   sfx.js, art.js         Sound effects, animal sprites, icons, Ellie
   music.js               Background music: your files, or built-in tunes
   avatars.js             The list of player avatars
-app/js/games/            One file per game (rescue.js, rocket.js, maze.js); space.js has the rocket's routes and scenery
+app/js/games/            One file per game (rescue.js, rocket.js, maze.js, crane.js, buckets.js); space.js has the rocket's
+                         routes and scenery; count.js has what the counting games share (layouts, tap-to-count, counting options)
 app/icon.svg, icon.png   The app icon: Ellie, made of three triangles
 app/fonts/               Bundled fonts and their licences
 app/avatars/             33 animal avatars: Microsoft Fluent Emoji, flat style (MIT)
@@ -114,6 +120,8 @@ A game is a module that exports `{ id, title, theme, tag, art(), levels[], optio
 - `frame(dt, paused)`, called every animation frame
 - `destroy()`
 - `twoDigit`: true when numbers can go above 9
+
+A game can also set `common: ['voice', 'hint']` to show only some of the shared options (the counting games leave out "How the numbers are given", since their answer is a count, not a numeral).
 
 The shell supplies these on `ctx`:
 

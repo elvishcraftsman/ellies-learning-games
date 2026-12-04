@@ -28,6 +28,12 @@ planets|planets!
 level_up|Level up!
 great|Great job!
 find|Find
+too_many|Too many!
+not_enough|Not enough!
+how_many|How many?
+count_together|Let's count them together.
+ships_loaded|ships loaded!
+buckets_filled|buckets filled!
 P
 (IFS=,; echo "[${keys[*]}]") > app/voice/manifest.json
 echo "Made ${#keys[@]} clips in app/voice"
