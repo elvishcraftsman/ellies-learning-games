@@ -212,9 +212,11 @@ function openSettings(withGame) {
     ${inGame ? `<h4>${G.title}</h4>${COMMON.map(o => optHTML(o, gs.opts, 'g')).join('')}${G.options.map(o => optHTML(o, gs.opts, 'g')).join('')}` : ''}
     <h4>For ${esc(P.name)}, in every game</h4>${PLAYER_OPTS.map(o => optHTML(o, P.settings, 'p')).join('')}
     <p class="note">The number fonts:</p><div class="fontrow">${sample}</div>
+    ${updSettingsHTML()}
     <div class="foot">${inGame ? '<button class="btn s" id="resetLv">Reset this game’s progress</button>' : '<span></span>'}<button class="btn" id="done">Done</button></div>`;
   openSheet();
   $('#done').onclick = closeSettings;
+  updNote();
   const rl = $('#resetLv');
   if (rl) rl.onclick = () => { if (rl.dataset.armed) { Object.assign(gs, { level: 1, unlocked: 1, mastery: {}, done: {} }); store.save(); closeSettings(true); } else { rl.dataset.armed = 1; rl.textContent = 'Tap again to reset'; } };
 }
@@ -251,6 +253,66 @@ function modal(html, handlers) {
 }
 function closeModal() { $('#modal').hidden = true; }
 
+/* ---------- app updates (AppImage only; see updater.js) ---------- */
+const UPD = window.native && window.native.updates;
+let U = { state: 'unsupported' };
+const UPD_MODES = [['auto', 'Install automatically'], ['ask', 'Ask first'], ['off', 'Don’t check']];
+function updSettingsHTML() {
+  if (!UPD) return '';
+  const a = store.appSettings();
+  return `<h4>Updates, for everyone on this computer</h4>
+    <div class="seg" id="updMode">${UPD_MODES.map(([v, l]) => `<button data-u="${v}" class="${a.updates === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <p class="note" id="updNote"></p>
+    <div class="updrow"><button class="btn s" id="updCheck">Check now</button></div>
+    <h3><label for="updUrl">Update source (optional)</label></h3>
+    <input type="text" id="updUrl" value="${esc(a.updateUrl)}" placeholder="This project’s GitHub releases" autocomplete="off" spellcheck="false">
+    <p class="note">Leave empty for the usual releases. Or give a GitHub repository, or a web folder holding latest-linux.yml.</p>`;
+}
+function updText() {
+  const v = U.version, cur = U.current ? `You have version ${U.current}.` : '';
+  switch (U.state) {
+    case 'unsupported': return `Updates work in the AppImage version of the app. ${cur}`;
+    case 'checking': return 'Checking for updates…';
+    case 'current': return `${cur} That’s the newest.`;
+    case 'available': return `Version ${v} is available. ${cur}`;
+    case 'downloading': return `Downloading version ${v}… ${U.percent || 0}%`;
+    case 'ready': return `Version ${v} is downloaded. It installs when the app closes, or use “Restart to update” in the corner.`;
+    case 'error': return `Couldn’t update: ${U.message || 'unknown problem'}`;
+    default: return cur;
+  }
+}
+function updNote() { const n = $('#updNote'); if (n) n.textContent = updText(); const c = $('#updCheck'); if (c) c.disabled = ['checking', 'downloading', 'ready', 'unsupported'].includes(U.state); }
+// The little button in the corner: only when there's something to do.
+function updButton() {
+  const b = $('#upd'), s = U.state;
+  b.hidden = !(s === 'available' || s === 'downloading' || s === 'ready' || (s === 'error' && U.version));
+  b.disabled = s === 'downloading';
+  b.dataset.s = s;
+  b.innerHTML = `${ICON.download}<span>${s === 'ready' ? 'Restart to update' : s === 'downloading' ? `Updating… ${U.percent || 0}%` : s === 'error' ? 'Update didn’t finish' : 'New version'}</span>`;
+}
+function updStatus(s) { U = s || { state: 'unsupported' }; updButton(); updNote(); }
+$('#upd').addEventListener('click', () => {
+  const v = esc(U.version || '');
+  if (U.state === 'ready') modal(`<div class="ellie">${ellieSVG()}</div><p class="big">Ready to update</p><p>Version ${v} is downloaded. Restart now to start using it? Everyone’s progress is saved.</p><div class="row"><button class="btn" data-m="go">Restart now</button><button class="btn s" data-m="later">Later</button></div>`,
+    { go: () => { closeModal(); store.flush(true); UPD.install(); }, later: closeModal });
+  else if (U.state === 'available') modal(`<div class="ellie">${ellieSVG()}</div><p class="big">New version</p><p>Version ${v} is available (you have ${esc(U.current || '')}). Download it now? You can keep playing while it downloads.</p><div class="row"><button class="btn" data-m="go">Update</button><button class="btn s" data-m="later">Not now</button></div>`,
+    { go: () => { closeModal(); UPD.download(); }, later: closeModal });
+  else if (U.state === 'error') modal(`<p class="big">Update didn’t finish</p><p>${esc(U.message || '')}</p><div class="row"><button class="btn" data-m="go">Try again</button><button class="btn s" data-m="later">Not now</button></div>`,
+    { go: () => { closeModal(); UPD.download(); }, later: closeModal });
+});
+$('#panel').addEventListener('click', e => {
+  if (!UPD) return;
+  const m = e.target.closest('[data-u]');
+  if (m) {
+    const a = store.appSettings(); a.updates = m.dataset.u; store.flush();
+    $('#updMode').querySelectorAll('[data-u]').forEach(x => x.classList.toggle('on', x === m));
+    if (a.updates === 'auto' && U.state === 'available') UPD.download();
+    else if (a.updates !== 'off' && ['idle', 'disabled'].includes(U.state)) UPD.check({ mode: a.updates, url: a.updateUrl });
+  }
+  if (e.target.id === 'updCheck') { const a = store.appSettings(); store.flush(); UPD.check({ mode: a.updates, url: a.updateUrl }); }
+});
+$('#panel').addEventListener('change', e => { if (e.target.id === 'updUrl') { store.appSettings().updateUrl = e.target.value.trim(); store.flush(); } });
+
 /* ---------- keyboard ---------- */
 addEventListener('keydown', e => {
   if (!$('#modal').hidden) return;
@@ -280,6 +342,7 @@ addEventListener('keydown', e => {
   $('#brand').innerHTML = `${ellieSVG()}<span>Ellie's Learning Games</span>`;
   $('#logo').innerHTML = ellieSVG();
   for (const [id, ic] of [['#lvBack', 'back'], ['#plBack', 'back'], ['#lvSet', 'gear'], ['#plSet', 'gear'], ['#plPause', 'pause']]) $(id).innerHTML = ICON[ic];
+  if (UPD) { UPD.onStatus(updStatus); UPD.status().then(updStatus).catch(() => {}); }
   await Promise.all([preloadFonts(), speech.initSpeech(), music.initMusic()]);
   const p = D.current && store.profile(D.current);
   if (p) { P = p; renderHome(); } else renderWho();

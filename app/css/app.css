@@ -189,3 +189,13 @@ body[data-theme=maze]{--bg:light-dark(#1aa39a,#0c2422);--ink:#fff}
 .av img{width:78%;height:auto;display:block}
 .avs{max-height:320px;overflow:auto;padding:8px}
 .seg .sw8,.seg .sw8.on{background:var(--sc)}
+
+/* ---- update button (bottom-right corner; hidden while a game is being played) ---- */
+.upd{position:fixed;right:14px;bottom:14px;z-index:15;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 10px;border-radius:999px;border:3px solid var(--line);background:var(--go);color:#fff;font-weight:600;font-size:16px;box-shadow:0 4px 0 var(--line)}
+.upd svg{width:22px;height:22px}
+.upd[hidden],body[data-screen=play] .upd{display:none}
+.upd[data-s=downloading]{background:var(--card);color:var(--cink);cursor:default}
+.upd[data-s=error]{background:var(--bad)}
+.upd:not(:disabled):active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.updrow{display:flex;gap:10px;margin-top:10px}
+.panel input[type=text]#updUrl{font-size:16px}

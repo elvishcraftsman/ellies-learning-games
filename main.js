@@ -4,6 +4,8 @@ const { app, BrowserWindow, protocol, net, ipcMain, session } = require('electro
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
+const updater = require('./updater');
+const { installDesktopIntegration } = require('./desktop-integration');
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 // Lets the system voice (speech-dispatcher) speak numbers when no recorded clips are installed.
@@ -20,7 +22,14 @@ function writeData(s) {
   fs.renameSync(f + '.tmp', f);
 }
 
+// App-wide update settings live in data.json under `app` (the page writes them; see Settings).
+function updateConfig() {
+  const a = (readData() || {}).app || {};
+  return updater.normalize({ mode: a.updates, url: a.updateUrl });
+}
+
 app.whenReady().then(() => {
+  installDesktopIntegration();
   protocol.handle('app', async req => {
     const { pathname } = new URL(req.url);
     const file = path.normalize(path.join(ROOT, decodeURIComponent(pathname === '/' ? '/index.html' : pathname)));
@@ -35,6 +44,10 @@ app.whenReady().then(() => {
   ipcMain.handle('store:load', () => readData());
   ipcMain.handle('store:save', (e, s) => { writeData(s); return true; });
   ipcMain.on('store:saveSync', (e, s) => { try { writeData(s); e.returnValue = true; } catch { e.returnValue = false; } });
+  ipcMain.handle('updater:status', () => updater.getStatus());
+  ipcMain.handle('updater:check', (e, config) => updater.checkForUpdates(config, { manual: true }));
+  ipcMain.handle('updater:download', () => updater.download());
+  ipcMain.handle('updater:install', () => updater.install());
 
   const win = new BrowserWindow({
     width: 1200, height: 900, minWidth: 420, minHeight: 600,
@@ -43,5 +56,6 @@ app.whenReady().then(() => {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
   });
   win.loadURL('app://local/index.html');
+  updater.startBackgroundChecks(updateConfig);
 });
 app.on('window-all-closed', () => app.quit());

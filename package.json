@@ -1,18 +1,27 @@
 {
   "name": "ellies-learning-games",
   "productName": "Ellie's Learning Games",
+  "desktopName": "ellies-learning-games.desktop",
   "version": "0.2.0",
   "description": "Number-learning games for young children, with Ellie the elephant: Number Rescue, Number Rocket and Lantern Maze. Keypad, keyboard or voice.",
   "main": "main.js",
   "license": "MIT",
   "author": "Lynn (elvishcraftsman)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/elvishcraftsman/ellies-learning-games.git"
+  },
   "scripts": {
     "start": "electron .",
     "web": "python3 -m http.server 8080 --directory app",
     "fetch-model": "bash scripts/fetch-model.sh",
     "make-voice": "bash scripts/make-voice.sh",
     "dist": "bash scripts/build-appimage.sh",
-    "fetch-music": "bash scripts/fetch-music.sh"
+    "fetch-music": "bash scripts/fetch-music.sh",
+    "release": "bash scripts/release.sh"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   },
   "devDependencies": {
     "electron": "^45.6.0",
@@ -24,6 +33,8 @@
     "files": [
       "main.js",
       "preload.js",
+      "updater.js",
+      "desktop-integration.js",
       "app/**/*",
       "!app/models/README.md"
     ],

@@ -52,7 +52,21 @@ This downloads four CC0 (public domain) loops from OpenGameArt.org into `app/mus
 
 ### Build an AppImage
 
-`npm run dist` writes `dist/ellies-learning-games-<version>-x86_64.AppImage`, built with [uruntime](https://github.com/VHSgunzo/uruntime) and a DwarFS image (`scripts/build-appimage.sh`). The runtime is downloaded once into `.uruntime/`; set `URUNTIME_VERSION` to pin a different release. Run `npm run fetch-model` and/or `npm run make-voice` first if the AppImage should include voice answers or recorded voice clips. (A Flatpak is a later step.)
+`npm run dist` writes `dist/ellies-learning-games-<version>-x86_64.AppImage` and `dist/latest-linux.yml`, built with [uruntime](https://github.com/VHSgunzo/uruntime) and a DwarFS image (`scripts/build-appimage.sh`). The runtime is downloaded once into `.uruntime/`; set `URUNTIME_VERSION` to pin a different release. Run `npm run fetch-model` and/or `npm run make-voice` first if the AppImage should include voice answers or recorded voice clips. (A Flatpak is a later step.)
+
+### Publish a release
+
+`npm run release` (inside the toolbox, with `gh auth login` done once) shows the current version and the latest GitHub release, asks for the next version, builds the AppImage, then commits, tags, pushes and creates the GitHub release with the AppImage and `latest-linux.yml`. It warns if the speech model is missing. `bash scripts/release.sh --no-publish` builds without publishing; `--version 0.3.0` and `--yes` skip the prompts.
+
+### What the AppImage does on its own
+
+- **Menu entry and icon:** every time it starts, it writes `~/.local/share/applications/ellies-learning-games.desktop` (pointing at wherever the AppImage is now) and the icon in `~/.local/share/icons/`. Set `ELLIES_NO_DESKTOP_INTEGRATION=1` to stop that.
+- **Updates:** it checks the GitHub releases a few seconds after every start, and every 6 hours while open. In **Settings → Updates**:
+  - **Install automatically** (default): downloads in the background and installs when the app closes.
+  - **Ask first**: only downloads when you say so.
+  - **Don't check**: no checks unless you press **Check now**.
+
+  When there's something to do, a small button appears in the bottom-right corner ("New version" or "Restart to update"), so you don't have to open Settings. It hides while a game is being played. The update replaces the AppImage with the new version's file and fixes the menu entry to match. **Update source** can point at another GitHub repository, or at any web folder holding `latest-linux.yml` and the AppImage.
 
 On systems that block unprivileged user namespaces (Ubuntu 24.04 and later), Chromium's sandbox can't start. The AppImage detects this and adds `--no-sandbox` by itself. When running from source there, use `npm start -- --no-sandbox`.
 
@@ -68,6 +82,8 @@ On systems that block unprivileged user namespaces (Ubuntu 24.04 and later), Chr
 
 ```
 main.js, preload.js      Electron: app:// file serving, data file, microphone permission
+updater.js               AppImage self-update (electron-updater), status sent to the page
+desktop-integration.js   Menu entry + icon for the AppImage
 app/index.html           Screens: who's playing, lobby, level picker, play
 app/js/main.js           The app shell: screens, settings, level-up flow
 app/js/core/
@@ -86,7 +102,7 @@ app/fonts/               Bundled fonts and their licences
 app/avatars/             33 animal avatars: Microsoft Fluent Emoji, flat style (MIT)
 app/music/               Optional music files (see Background music)
 app/vendor/vosk.js       vosk-browser 0.0.8 (Apache-2.0)
-scripts/                 fetch-model.sh, make-voice.sh
+scripts/                 fetch-model.sh, make-voice.sh, fetch-music.sh, build-appimage.sh, release.sh
 ```
 
 ### Adding a game

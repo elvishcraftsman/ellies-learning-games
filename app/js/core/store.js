@@ -23,6 +23,9 @@ export function flush(sync = false) {
 addEventListener('beforeunload', () => flush(true));
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'p' + Date.now() + Math.random().toString(36).slice(2));
+// App-wide settings (not per player). main.js reads `updates`/`updateUrl` from the data file too.
+export const APP_DEFAULTS = { updates: 'auto', updateUrl: '' };
+export const appSettings = () => (data.app = { ...APP_DEFAULTS, ...data.app });
 export const PLAYER_DEFAULTS = { fonts: true, autoLevel: true, freeLevels: false, speakOut: true, sound: true, music: true };
 
 export function addProfile(name, avatar, color) {
