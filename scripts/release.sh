@@ -66,6 +66,8 @@ fi
 
 say "Installing dependencies"
 npm ci
+# npm may skip Electron's install script, which leaves `npm start` with no Electron binary.
+[ -x node_modules/electron/dist/electron ] || node node_modules/electron/install.js
 
 # ---------------------------------------------------------------- version
 CURRENT="$(node -p "require('./package.json').version")"
