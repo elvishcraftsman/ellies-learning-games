@@ -2,7 +2,8 @@
 //   too few  -> some buckets stay empty, and whatever needed the water isn't helped
 //   too many -> Ellie keeps spraying past the last bucket and it spills: a puddle for the duck,
 //               a soaked cat, and on the campfire levels a flooded picnic
-// The water then goes where it's needed: the garden blooms, the pig drinks, the campfire goes out.
+// Then the full buckets fly over and are tipped out where the water is needed: the garden blooms,
+// the pig's trough fills, the campfire goes out.
 import { COUNT_OPTS, COUNT_DEFAULTS, countsAlong, ease, lerp, clamp, pickA, timeline, arrange, fit, counter, drawBadge, rrect, canvas } from './count.js';
 import { drawEllie } from '../core/art.js';
 
@@ -47,7 +48,7 @@ export default {
 
     let N = 0, cells = [], buckets = [], font = 'Fredoka', col = BCOL[0], misses = 0, helped = false, round = 0;
     let phase = 'idle', pt = 0, answer = 0, step = 0, spray = null, ell = null, clock = 0, pop = 0;
-    let puddle = 0, spillHit = 0, mood = 0, moodT = 0, done = 0, total = 0, fireK = 1, steam = [], drops = [], flyers = [];
+    let puddle = 0, spillHit = 0, mood = 0, moodT = 0, done = 0, total = 0, fireK = 1, steam = [], flyers = [], bloomed = 0, growT = 1;
     const sprayed = new Set();
 
     // ---------------- geometry ----------------
@@ -122,18 +123,26 @@ export default {
         tl.at(2.4, drain);
       }
     }
+    // The full buckets fly over to where the water is needed and are tipped out there, one after another.
+    const FLY = .7, POUR = .6, FADE = .3;
+    function pourSpot(j, n) {
+      const k = G(), base = k.H * .84, f = n > 1 ? j / (n - 1) : .5;
+      if (goal === 'garden') return { x: k.goalX + (f - .5) * k.W * .16, y: base - k.H * .36, ground: base - k.H * .02 };
+      if (goal === 'pig') return { x: k.goalX - k.W * .075 + f * k.W * .07, y: base - k.H * .26, ground: base - k.H * .03 };
+      return { x: k.goalX + (f - .5) * k.W * .1, y: base - k.H * .34, ground: base - k.H * .05 };
+    }
     function deliver() {
-      const L = layout(), k = G();
-      if (goal === 'fire') {
-        // the buckets are thrown onto the fire
-        flyers = L.pts.map((p, i) => ({ from: { x: p.x, y: p.y }, to: { x: k.goalX + (Math.random() - .5) * k.W * .06, y: k.H * .7 }, t: -i * .05, d: .8, col: buckets[i].col }));
-        tl.at(.9, () => { ctx.sfx.splash(); fireK = 0; for (let j = 0; j < 10; j++) steam.push({ x: k.goalX + (Math.random() - .5) * k.W * .08, y: k.H * .7, t: Math.random() * -.4 }); });
-      } else {
-        // water runs along the ground to the goal
-        for (let j = 0; j < 18; j++) drops.push({ x: L.pts[L.pts.length - 1].x, y: k.H * .86, t: -j * .05, tx: k.goalX });
-        tl.at(1, () => { mood = 1; moodT = 0; ctx.sfx.yay(); });
-      }
-      tl.at(2.2, () => {
+      const L = layout(), gap = Math.min(.14, 1.3 / N);
+      flyers = L.pts.map((p, i) => ({ from: { x: p.x, y: p.y }, to: pourSpot(i, N), t: -i * gap, col: buckets[i].col, poured: false }));
+      const landed = gap * (N - 1) + FLY + POUR;
+      tl.at(FLY + POUR * .4, () => { if (goal === 'fire') fireK = .6; });
+      tl.at(landed, () => {
+        mood = 1; moodT = 0;
+        if (goal === 'garden') { bloomed++; growT = 0; ctx.sfx.yay(); }
+        else if (goal === 'pig') ctx.sfx.yay();
+        else { ctx.sfx.splash(); fireK = 0; const k = G(); for (let j = 0; j < 10; j++) steam.push({ x: k.goalX + (Math.random() - .5) * k.W * .08, y: k.H * .7, t: Math.random() * -.4 }); }
+      });
+      tl.at(landed + FADE + 1.3, () => {
         if (done % 5 === 0) ctx.party(GOAL[goal].party, ['hooray']);
         phase = 'leave'; pt = 0;
       });
@@ -171,9 +180,9 @@ export default {
       if (goal === 'fire' && phase === 'idle' && fireK < 1) fireK = Math.min(1, fireK + dt * 1.2);
       if (phase === 'under' && goal === 'fire') fireK = lerp(fireK, 1.15, dt);
       if (phase === 'leave') { if (pt >= .5) { flyers = []; newRound(); } }
-      flyers.forEach(f => { f.t += dt; });
+      flyers.forEach(f => { f.t += dt; if (!f.poured && f.t >= FLY) { f.poured = true; ctx.sfx.pour(); } });
+      growT = Math.min(1, growT + dt / .9);
       steam = steam.filter(s => (s.t += dt) < 1.6);
-      drops = drops.filter(d => { d.t += dt; if (d.t > 0) d.x += (d.tx - d.x) * Math.min(1, dt * 3); return d.t < 1.4; });
       if (mood && moodT > 2.2 && phase !== 'under') mood = 0;
     }
 
@@ -190,8 +199,7 @@ export default {
       drawGoal(k);
       if (N) drawSpill(k);
       if (N) drawBuckets(k);
-      for (const f of flyers) { if (f.t < 0) continue; const p = Math.min(1, f.t / f.d); if (p >= 1) continue; const x = lerp(f.from.x, f.to.x, p), y = lerp(f.from.y, f.to.y, p) - 4 * H * .3 * p * (1 - p); g.save(); g.translate(x, y); g.rotate(p * 2.4); bucketShape(0, 0, layout().s * .7, f.col, 1 - p); g.restore(); }
-      for (const d of drops) if (d.t > 0) { g.fillStyle = '#4fb3ff'; g.beginPath(); g.ellipse(d.x, d.y + Math.sin(d.t * 20) * 2, 7, 4, 0, 0, 7); g.fill(); }
+      for (const f of flyers) drawFlyer(f, k);
       for (const s of steam) if (s.t > 0) { g.globalAlpha = Math.max(0, .7 - s.t * .45); g.fillStyle = '#eef2f7'; g.beginPath(); g.arc(s.x + Math.sin(s.t * 3) * 10, s.y - s.t * H * .25, 10 + s.t * 18, 0, 7); g.fill(); g.globalAlpha = 1; }
       if (ell && N) {
         const s = ellieSize(), bob = Math.sin(clock * 2.4) * 4;
@@ -199,6 +207,25 @@ export default {
         drawEllie(g, ell.x, ell.y + bob, s);
       }
       if (step && ['fill', 'under', 'over'].includes(phase) && ell) drawBadge(g, ell.x + ellieSize() * .55, ell.y - ellieSize() * .45, Math.max(16, H * .05), step, font, step > N ? '#ef4b4b' : '#ff9f1c');
+    }
+    function drawFlyer(f, k) {
+      const L = layout(), t = f.t;
+      let x = f.from.x, y = f.from.y, rot = 0, a = 1, fill = 1, pour = -1, s = L.s;
+      const small = Math.min(L.s, k.H * .13);
+      if (t >= 0 && t < FLY) { const p = ease(t / FLY); x = lerp(f.from.x, f.to.x, p); y = lerp(f.from.y, f.to.y, p) - k.H * .7 * p * (1 - p); rot = .35 * p; s = lerp(L.s, small, p); }
+      else if (t >= FLY) {
+        x = f.to.x; y = f.to.y; s = small;
+        const q = Math.min(1, (t - FLY) / POUR);
+        rot = .35 + 1.75 * ease(Math.min(1, q * 1.8)); fill = 1 - q; pour = q;
+        if (t >= FLY + POUR) { a = 1 - (t - FLY - POUR) / FADE; if (a <= 0) return; }
+      }
+      g.save(); g.translate(x, y); g.rotate(rot); bucketShape(0, 0, s, f.col, a, fill); g.restore();
+      if (pour > .1 && pour < 1) { // water tipping out of the mouth down onto the target
+        const hh = s * .41, mx = x + Math.sin(rot) * hh, my = y - Math.cos(rot) * hh;
+        g.fillStyle = '#4fb3ff';
+        for (let j = 0; j < 10; j++) { const fr = (j / 10 + clock * 2.2) % 1; g.beginPath(); g.arc(mx + fr * s * .25 + Math.sin(j * 5) * 3, lerp(my, f.to.ground, fr), 3 + fr * 3, 0, 7); g.fill(); }
+        g.fillStyle = '#7fd3ffaa'; g.beginPath(); g.ellipse(mx + s * .25, f.to.ground, s * .35 * pour, s * .08 * pour, 0, 0, 7); g.fill();
+      }
     }
     function drawSpray(x, y, sp) {
       const L = layout(), t = sp.i < N ? (() => { const p = L.pts[sp.i]; return { x: p.x, y: p.y - L.s * .35 }; })() : (() => { const s = spillAt(); return { x: s.x - L.s * .3 + (sp.i - N) * L.s * .45, y: s.y }; })();
@@ -223,7 +250,7 @@ export default {
       const order = L.pts.map((p, i) => i).sort((a, b) => L.pts[a].y - L.pts[b].y);
       for (const i of order) {
         const p = L.pts[i], b = buckets[i]; if (!b) continue;
-        if (phase === 'leave' || (flyers.length && goal === 'fire')) continue;
+        if (phase === 'leave' || flyers.length) continue;
         g.fillStyle = '#00000022'; g.beginPath(); g.ellipse(p.x, p.y + L.s * .42, L.s * .4, L.s * .08, 0, 0, 7); g.fill();
         bucketShape(p.x, p.y, L.s * sc, b.col, 1, b.fill, b.shake);
         const m = sprayed.has(i) && phase !== 'drain' ? i + 1 : marks.marks.get(i);
@@ -274,14 +301,16 @@ export default {
       g.lineWidth = 2.5; g.strokeStyle = '#1f2a37'; g.lineJoin = 'round';
       if (goal === 'garden') {
         g.fillStyle = '#8a5a2e'; g.beginPath(); g.ellipse(goalX, base, W * .11, H * .05, 0, 0, 7); g.fill(); g.stroke();
-        const bloom = done ? (done - 1) % 5 + 1 : 0, cs = ['#ff4fa3', '#ffb703', '#8f5bff', '#ff5d5d', '#3a86ff'];
+        // Flowers open one per watered round (five, then the bed starts again). The newest grows once, bud to bloom.
+        const bloom = bloomed ? (bloomed - 1) % 5 + 1 : 0, cs = ['#ff4fa3', '#ffb703', '#8f5bff', '#ff5d5d', '#3a86ff'];
         for (let j = 0; j < 5; j++) {
-          const x = goalX + (j - 2) * W * .04, droop = mood < 0 ? .5 : 0, open = j < bloom || (mood > 0 && j === bloom - 1);
-          const hgt = H * (.14 + (open ? .05 : 0)) * (mood > 0 && j === bloom - 1 ? Math.min(1, .7 + moodT * .3) : 1);
+          const x = goalX + (j - 2) * W * .04, droop = mood < 0 ? .5 : 0, growing = j === bloom - 1 && growT < 1;
+          const gr = growing ? ease(growT) : 1, open = j < bloom && gr > .45;
+          const hgt = H * (.14 + (j < bloom ? .05 * gr : 0));
           const tx = x + Math.sin(droop) * hgt * .5, ty = base - Math.cos(droop) * hgt;
           g.strokeStyle = '#2f7a2c'; g.lineWidth = 4; g.beginPath(); g.moveTo(x, base); g.quadraticCurveTo(x, ty + hgt * .3, tx, ty); g.stroke();
           g.lineWidth = 2.5; g.strokeStyle = '#1f2a37';
-          if (open) { g.fillStyle = cs[j]; for (let q = 0; q < 6; q++) { const a = q / 6 * Math.PI * 2; g.beginPath(); g.arc(tx + Math.cos(a) * H * .022, ty + Math.sin(a) * H * .022, H * .018, 0, 7); g.fill(); g.stroke(); } g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(tx, ty, H * .016, 0, 7); g.fill(); g.stroke(); }
+          if (open) { const ps = growing ? (gr - .45) / .55 : 1; g.fillStyle = cs[j]; for (let q = 0; q < 6; q++) { const a = q / 6 * Math.PI * 2; g.beginPath(); g.arc(tx + Math.cos(a) * H * .022 * ps, ty + Math.sin(a) * H * .022 * ps, H * .018 * Math.max(.3, ps), 0, 7); g.fill(); g.stroke(); } g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(tx, ty, H * .016, 0, 7); g.fill(); g.stroke(); }
           else { g.fillStyle = '#5fae52'; g.beginPath(); g.ellipse(tx, ty, H * .012, H * .022, droop, 0, 7); g.fill(); g.stroke(); }
         }
       } else if (goal === 'pig') {
